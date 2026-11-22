@@ -20,16 +20,6 @@
        "//components/safe_browsing/core/common/proto:realtimeapi_proto",
        "//components/translate/content/browser",
        "//content/public/browser",
---- a/chrome/browser/ui/BUILD.gn
-+++ b/chrome/browser/ui/BUILD.gn
-@@ -1638,7 +1638,6 @@ group("ui_public_dependencies") {
-     "//components/dom_distiller/core",
-     "//components/enterprise/buildflags",
-     "//components/paint_preview/buildflags",
--    "//components/safe_browsing:buildflags",
-     "//components/segmentation_platform/public",
-     "//components/sync",
-     "//components/sync_user_events",
 --- a/chrome/services/file_util/BUILD.gn
 +++ b/chrome/services/file_util/BUILD.gn
 @@ -47,10 +47,6 @@ source_set("file_util") {
