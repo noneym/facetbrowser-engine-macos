@@ -1,3 +1,6 @@
+# The Rust nightly in downloads-*.ini is older than the one Chromium 158 expects;
+# its standard library still links these crates on macOS.
+added_rust_stdlib_libs=["addr2line","adler2","gimli","miniz_oxide"]
 blink_symbol_level=0
 enable_iterator_debugging=false
 enable_mse_mpeg2ts_stream_parser=true
