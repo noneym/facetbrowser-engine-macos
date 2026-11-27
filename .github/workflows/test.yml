@@ -90,7 +90,7 @@ jobs:
 
       - name: Fingerprint probe
         run: |
-          curl -fsSL -o probe.mjs https://raw.githubusercontent.com/noneym/facetbrowser-engine/main/facet/fingerprint_probe.mjs
+          curl -fsSL -o probe.mjs https://raw.githubusercontent.com/xofactory/facetbrowser-engine/main/facet/fingerprint_probe.mjs
           exe="$PWD/engine/Chromium.app/Contents/MacOS/Chromium"
           # The mock keychain keeps the "Chromium Safe Storage" prompt away
           set -- --use-mock-keychain
@@ -150,7 +150,7 @@ jobs:
           node check_switches.cjs | tee -a results.txt
 
           # The test starts the browser by itself, so the mock keychain goes in a wrapper
-          curl -fsSL -o socks5_auth_test.mjs https://raw.githubusercontent.com/noneym/facetbrowser-engine/main/facet/socks5_auth_test.mjs
+          curl -fsSL -o socks5_auth_test.mjs https://raw.githubusercontent.com/xofactory/facetbrowser-engine/main/facet/socks5_auth_test.mjs
           cp probe.mjs fingerprint_probe.mjs
           printf '#!/bin/bash\nexec "%s" --use-mock-keychain "$@"\n' "$exe" > chromium-mock-keychain
           chmod +x chromium-mock-keychain
