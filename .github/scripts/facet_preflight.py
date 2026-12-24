@@ -6,12 +6,18 @@ else.
 
 usage: facet_preflight.py <engine patches dir> <file with `ninja -t inputs chrome chromedriver` output>
 
-A patched Blink .idl is represented by the V8 binding generated from it.
+A patched Blink .idl is represented by the objects compiled from the V8 binding
+generated from it. `binding.cc^` would not do: ninja builds the first user of
+the file, which is the stamp of the action that writes it, so only the
+generator would run. The objects are looked up with `ninja -t query` in
+out/Default (the working directory is the source tree). If that finds none,
+the `^` target is printed after all and stderr says the file is not compiled.
 Files that are not an input of either target on this platform are reported on stderr
 and left out.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,14 +48,57 @@ def patched_sources(patches_dir):
     return sources
 
 
+def generated_source_objects(sources, known):
+    """{generated source: the objects compiled from it that the build needs}"""
+    result = subprocess.run(
+        ('ninja', '-C', 'out/Default', '-t', 'query', *sources),
+        check=True, stdout=subprocess.PIPE, universal_newlines=True)
+    objects = {}
+    current = None
+    in_outputs = False
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        if not line.startswith(' '):
+            current = objects.setdefault(line.strip().rstrip(':'), [])
+            in_outputs = False
+        elif not line.startswith('    '):
+            in_outputs = line.strip() == 'outputs:'
+        elif in_outputs and current is not None:
+            output = line.strip()
+            if output.endswith(('.o', '.obj')) and output in known and output not in current:
+                current.append(output)
+    return objects
+
+
 def main():
     patches_dir, inputs_file = Path(sys.argv[1]), Path(sys.argv[2])
     known = {line.strip() for line in inputs_file.read_text(encoding='utf-8').splitlines()}
-    for source in patched_sources(patches_dir):
-        if source in known:
-            print(source + '^')
+    sources = patched_sources(patches_dir)
+    generated = [source for source in sources if source.startswith('gen/') and source in known]
+    objects = {}
+    if generated:
+        try:
+            objects = generated_source_objects(generated, known)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            print('Preflight: could not list the objects of generated files: {}'.format(exc),
+                  file=sys.stderr)
+    targets = []
+    for source in sources:
+        if source in generated:
+            if objects.get(source):
+                targets.extend(obj for obj in objects[source] if obj not in targets)
+            else:
+                # Still runs the generator, which checks the .idl
+                targets.append(source + '^')
+                print('Preflight: no object found, generated but NOT compiled: ' + source,
+                      file=sys.stderr)
+        elif source in known:
+            targets.append(source + '^')
         else:
             print('Preflight: not an input of chrome or chromedriver, skipped: ' + source, file=sys.stderr)
+    for target in targets:
+        print(target)
 
 
 if __name__ == '__main__':

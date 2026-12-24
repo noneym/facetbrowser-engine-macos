@@ -80,7 +80,11 @@ if [[ ! -f "$_preflight_marker" ]]; then
       exit "$_error_code"
     fi
     cp "$_root_dir/facet_preflight_targets.txt" "$_preflight_marker"
-    echo "Preflight: all patched files compile"
+    if grep -q '^gen/.*\^$' "$_root_dir/facet_preflight_targets.txt"; then
+      echo "Preflight: the patched files compile, except the generated files named above"
+    else
+      echo "Preflight: all patched files compile"
+    fi
   else
     echo "Preflight: skipped, could not list the inputs of chrome and chromedriver"
   fi
