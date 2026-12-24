@@ -26,6 +26,18 @@ jobs:
         with:
           node-version: 22
 
+      # The probe scripts must be the ones of the engine the dmg was built from
+      - name: Find the engine commit of the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          build_commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_sha)"
+          engine_commit="$(gh api "repos/$GITHUB_REPOSITORY/contents/ungoogled-chromium?ref=$build_commit" --jq .sha)"
+          [[ "$engine_commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "build $build_commit, engine $engine_commit"
+          echo "ENGINE_FILES=https://raw.githubusercontent.com/noneym/facetbrowser-engine/$engine_commit/facet" >> "$GITHUB_ENV"
+
       - name: Download the dmg
         uses: actions/download-artifact@v4
         with:
@@ -90,7 +102,7 @@ jobs:
 
       - name: Fingerprint probe
         run: |
-          curl -fsSL -o probe.mjs https://raw.githubusercontent.com/xofactory/facetbrowser-engine/main/facet/fingerprint_probe.mjs
+          curl -fsSL -o probe.mjs "$ENGINE_FILES/fingerprint_probe.mjs"
           exe="$PWD/engine/Chromium.app/Contents/MacOS/Chromium"
           # The mock keychain keeps the "Chromium Safe Storage" prompt away
           set -- --use-mock-keychain
@@ -150,7 +162,7 @@ jobs:
           node check_switches.cjs | tee -a results.txt
 
           # The test starts the browser by itself, so the mock keychain goes in a wrapper
-          curl -fsSL -o socks5_auth_test.mjs https://raw.githubusercontent.com/xofactory/facetbrowser-engine/main/facet/socks5_auth_test.mjs
+          curl -fsSL -o socks5_auth_test.mjs "$ENGINE_FILES/socks5_auth_test.mjs"
           cp probe.mjs fingerprint_probe.mjs
           printf '#!/bin/bash\nexec "%s" --use-mock-keychain "$@"\n' "$exe" > chromium-mock-keychain
           chmod +x chromium-mock-keychain
