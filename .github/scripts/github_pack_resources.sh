@@ -1,6 +1,9 @@
 #!/bin/bash -eux
 
-tar -c -f - . | zstd -vv -11 -T0 -o build_resources.tar.zst
+# The archive is written into the folder that is being packed, so tar can
+# pick up the half-written archive itself; unpacking then fails with
+# "Refusing to overwrite archive".
+tar -c -f - --exclude './build_resources.tar.zst' . | zstd -vv -11 -T0 -o build_resources.tar.zst
 
 sha256sum ./build_resources.tar.zst | tee ./build_resources_sums.txt
 

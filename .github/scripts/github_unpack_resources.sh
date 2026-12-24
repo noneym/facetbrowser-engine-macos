@@ -8,6 +8,6 @@ sha256sum -c build_resources_sums.txt
 ls -lrt
 
 echo "Extracting build archive"
-tar -xf build_resources.tar.zst
+tar -xf build_resources.tar.zst --exclude './build_resources.tar.zst'
 
 rm build_resources.tar.zst
